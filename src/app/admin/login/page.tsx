@@ -2,12 +2,13 @@ import { redirect } from "next/navigation";
 import { Brand } from "@/components/Brand";
 import { ActionForm, SubmitButton } from "@/components/admin/ActionForm";
 import { loginAction } from "../actions";
-import { isAdmin } from "@/lib/auth";
+import { isAdmin, isSetupDone } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin login — Sassan Schedule" };
 
 export default async function LoginPage() {
+  if (!(await isSetupDone())) redirect("/admin/setup");
   if (await isAdmin()) redirect("/admin");
   return (
     <div className="grid min-h-dvh place-items-center px-4">

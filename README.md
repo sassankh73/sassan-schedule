@@ -15,11 +15,13 @@ meeting link (Teams / Google Meet / Zoom) and confirms. No account needed.
 | `/admin` | Sassan | Upcoming appointments, copy meeting link, reschedule, edit, cancel |
 | `/admin/availability` | Sassan | Add availability (one date or repeating months ahead), edit/delete slots, mark dates unavailable |
 | `/admin/settings` | Sassan | Change password |
+| `/admin/setup` | Sassan, once | Create the admin username + password. Works only until the account exists, then closes for good. |
 
 ## Security
 
 - Admin area protected by middleware **and** a server-side check in every admin page and server action.
-- Password stored only as a bcrypt hash; signed, httpOnly session cookie (7 days); changing the password signs out all sessions.
+- No credentials in code or env files: the admin chooses their password on the one-time setup page; only a bcrypt hash is stored. The session-signing secret is generated automatically and kept in the database (or set `SESSION_SECRET`).
+- Signed, httpOnly session cookie (7 days); changing the password signs out all sessions.
 - Login and booking are rate-limited per IP.
 - The public API returns only slot id/start/end — no bookings or personal data.
 - **Double bookings are impossible:** a partial unique index (`one confirmed booking per slot`) makes Postgres reject a second booking atomically, even for simultaneous requests (tested with 15 parallel requests → exactly 1 succeeds).
@@ -29,13 +31,10 @@ meeting link (Teams / Google Meet / Zoom) and confirms. No account needed.
 | Name | Required | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Added automatically when Neon is connected in Vercel → Storage |
-| `SESSION_SECRET` | yes | Random string, ≥ 32 chars |
-| `ADMIN_USERNAME` | yes | e.g. `sassan` |
-| `ADMIN_PASSWORD_HASH` | yes | bcrypt hash (raw `$2b$…` or base64 of it) |
+| `SESSION_SECRET` | no | Optional; auto-generated and stored in the DB if absent |
+| `ADMIN_PASSWORD_HASH` | no | Optional override; normally set via `/admin/setup` |
 | `APP_TIMEZONE` | no | Default `Europe/Stockholm` |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFY_EMAIL`, `SITE_URL` | no | Optional e-mail confirmations via Resend |
-
-Generate a password hash: `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'your-password'`
 
 Tables are created automatically on first request.
 

@@ -10,7 +10,7 @@ export default async function SettingsPage() {
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="card p-5 sm:p-6">
         <h1 className="text-lg font-semibold text-slate-900">Change password</h1>
-        <p className="mb-4 mt-1 text-sm text-slate-500">Signed in as <span className="font-medium text-slate-700">{adminUsername()}</span>. Changing the password signs out all other sessions.</p>
+        <p className="mb-4 mt-1 text-sm text-slate-500">Signed in as <span className="font-medium text-slate-700">{await adminUsername()}</span>. Changing the password signs out all other sessions.</p>
         <ActionForm action={changePasswordAction} resetOnSuccess className="space-y-3">
           <div><label className="label" htmlFor="current">Current password</label><input id="current" name="current" type="password" className="input" required autoComplete="current-password" /></div>
           <div><label className="label" htmlFor="next">New password (min. 10 characters)</label><input id="next" name="next" type="password" className="input" required minLength={10} autoComplete="new-password" /></div>

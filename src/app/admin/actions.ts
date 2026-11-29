@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { changePassword, login, logout, requireAdmin } from "@/lib/auth";
+import { changePassword, login, logout, requireAdmin, setupAdmin } from "@/lib/auth";
 import {
   blockDate, bookingById, cancelBooking, createSlots, deleteOpenSlotsOnDay, deleteSlot,
   rescheduleBooking, unblockDate, updateBookingDetails, updateSlot, type NewSlot,
@@ -30,9 +30,18 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!username || !password) return fail("Enter your username and password.");
   const res = await login(username, password);
   if (res === "limited") return fail("Too many attempts. Please wait 15 minutes and try again.");
-  if (res === "unconfigured") return fail("Admin login is not configured (ADMIN_PASSWORD_HASH missing).");
+  if (res === "unconfigured") redirect("/admin/setup");
   if (res === "invalid") return fail("Incorrect username or password.");
   redirect("/admin");
+}
+
+export async function setupAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const username = String(fd.get("username") || "");
+  const password = String(fd.get("password") || "");
+  if (password !== String(fd.get("confirm") || "")) return fail("The passwords do not match.");
+  const err = await setupAdmin(username, password);
+  if (err) return fail(err);
+  redirect("/admin/availability");
 }
 
 export async function logoutAction() {
