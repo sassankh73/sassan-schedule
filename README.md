@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sassan Schedule
 
-## Getting Started
+A simple, secure appointment booking site for consulting. Sassan publishes free
+times; a company opens the site, picks a date and time, enters name, email and
+meeting link (Teams / Google Meet / Zoom) and confirms. No account needed.
 
-First, run the development server:
+**Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Postgres (Neon via Vercel) · deployed on Vercel.
+
+## Pages
+
+| URL | Who | What |
+| --- | --- | --- |
+| `/` | Public | Calendar of free dates → time slots → booking form |
+| `/booking/<ref>` | Booker | Confirmation (private, unguessable link) + `.ics` calendar file |
+| `/admin` | Sassan | Upcoming appointments, copy meeting link, reschedule, edit, cancel |
+| `/admin/availability` | Sassan | Add availability (one date or repeating months ahead), edit/delete slots, mark dates unavailable |
+| `/admin/settings` | Sassan | Change password |
+
+## Security
+
+- Admin area protected by middleware **and** a server-side check in every admin page and server action.
+- Password stored only as a bcrypt hash; signed, httpOnly session cookie (7 days); changing the password signs out all sessions.
+- Login and booking are rate-limited per IP.
+- The public API returns only slot id/start/end — no bookings or personal data.
+- **Double bookings are impossible:** a partial unique index (`one confirmed booking per slot`) makes Postgres reject a second booking atomically, even for simultaneous requests (tested with 15 parallel requests → exactly 1 succeeds).
+
+## Environment variables (Vercel → Settings → Environment Variables)
+
+| Name | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Added automatically when Neon is connected in Vercel → Storage |
+| `SESSION_SECRET` | yes | Random string, ≥ 32 chars |
+| `ADMIN_USERNAME` | yes | e.g. `sassan` |
+| `ADMIN_PASSWORD_HASH` | yes | bcrypt hash (raw `$2b$…` or base64 of it) |
+| `APP_TIMEZONE` | no | Default `Europe/Stockholm` |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFY_EMAIL`, `SITE_URL` | no | Optional e-mail confirmations via Resend |
+
+Generate a password hash: `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'your-password'`
+
+Tables are created automatically on first request.
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
